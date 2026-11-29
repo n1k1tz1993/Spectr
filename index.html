@@ -977,7 +977,7 @@ html.land .pr-st{grid-column:1/-1}
 .fyc.fb.pr-turn .fyp{box-shadow:0 0 0 3px rgba(255,255,255,.35),0 0 22px rgba(240,96,90,.6)}
 .fyp>img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
 .pr-stance{position:absolute;left:6px;top:6px;z-index:2;font-size:11.5px;font-weight:800;padding:2px 7px;border-radius:8px;background:rgba(10,16,32,.85);border:1px solid #fff3}
-.pr-st{display:flex;flex-wrap:wrap;gap:4px;min-height:20px}
+.pr-st{display:flex;flex-wrap:wrap;gap:4px;min-height:20px}.pr-st.top{height:52px;min-height:0;margin-bottom:6px;align-content:flex-start;overflow:hidden;padding:0;background:none;border:0;gap:3px}.pr-st.top>span{font-size:11.5px!important;padding:2px 7px!important}
 .pr-st span{font-size:11px;padding:2px 6px;border-radius:8px;background:#22304F;border:1px solid #37507E;white-space:nowrap}
 .pr-st span.bad{background:#3A1E26;border-color:#7A3A46}.pr-st span.good{background:#1C3A2A;border-color:#3A7A55}
 .pr-float{position:absolute;left:50%;top:45%;z-index:4;transform:translate(-50%,-50%);font-family:'Exo 2',Rubik,sans-serif;font-style:italic;font-size:30px;font-weight:900;text-shadow:0 2px 6px #000;pointer-events:none;white-space:nowrap;animation:prfl 1.1s ease-out forwards}
@@ -1016,10 +1016,10 @@ html.land .pr-st{grid-column:1/-1}
 .pr-mini .b span{color:#FFB8B0}
 .pr-mini .h u{background:#5BDB6A}
 .pr-mini .q u{background:#3FCBF2}
-.pr-mini div{display:grid;grid-template-columns:52px 1fr;gap:1px 6px;align-items:center}
-.pr-mini em{display:none}
+.pr-mini div{display:grid;grid-template-columns:minmax(34px,1fr) auto 44px;gap:1px 8px;align-items:center}.pr-mini div i.h{grid-column:1/-1}
+.pr-mini em{font-style:normal;font-weight:800;font-size:13px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.pr-mini em.h{color:#7BE38A}.pr-mini em.q{color:#6FD8F7}.pr-mini em small{font-weight:600;font-size:10px;opacity:.75}
 .pr-mini i{display:block;height:5px;border-radius:3px;background:#1A2540;overflow:hidden}
-.pr-mini span{grid-row:span 2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.pr-mini span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 .pr-mini u{display:block;height:100%}
 .pr-mini{flex:1;min-width:0;display:grid;gap:4px;font-size:11px}
 
@@ -5080,8 +5080,8 @@ function tbStatus(x) {
   if (x.st.barrier) s.push([`🔰 Щит ${x.st.barrier}${x.st.barT ? ' · ' + x.st.barT + ' х.' : ''}`, 'good']); if (x.st.reflect) s.push(['🪞 Отражение', 'good']); if (x.st.smoke) s.push(['💨 В дыму', 'good']);
   if (x.st.stun) s.push(['💫 Оглушён', 'bad']); if (x.st.wound) s.push([`🩸 Рана ×${x.st.wound}`, 'bad']); if (x.st.mark) s.push([`🎯 Метка ×${x.st.mark}`, 'bad']);
   if (x.st.weak) s.push([`⬇ Ослаблен ×${x.st.weak}`, 'bad']); if (x.st.seal) s.push([`🔒 Печать ×${x.st.seal}`, 'bad']); if (x.st.rageItem) s.push(['😡 Сыворотка', '']);
-  if (x.st.frenzy) s.push([`🔥 Натиск ×${x.st.frenzy}`, 'good']); if (x.st.charge) s.push(['💣 Заряд — взорвётся после хода', 'bad']); if (x.st.tag) s.push([`📡 Маячок ×${x.st.tag}`, 'bad']);
-  if (x.ultUsed) s.push(['💥 Ульта потрачена', '']);
+  if (x.st.frenzy) s.push([`🔥 Натиск ×${x.st.frenzy}`, 'good']); if (x.st.charge) s.push(['💣 Заряд', 'bad']); if (x.st.tag) s.push([`📡 Маячок ×${x.st.tag}`, 'bad']);
+  if (x.ultUsed) s.push(['💥 Ульты нет', '']);
   return s.map(([t, c]) => `<span class="${c}">${t}</span>`).join('');
 }
 function fzCard(x, id) {   // карточка бойца: портрет с рамкой стороны, флаг+ник, ранг|рейтинг, команда, HP, Цы, статусы
@@ -5089,6 +5089,7 @@ function fzCard(x, id) {   // карточка бойца: портрет с р�
   const team = x.beast ? `<span class="fyteam wild">${abilIcon(30)}<b>Дикий зверь</b></span>` : x.boss ? '<span class="fyteam boss"><b>BOSS</b></span>'
     : x.team && x.team.name ? `<span class="fyteam ${x.team.name.length > 13 ? 'long' : ''}">${x.team.logo ? `<img src="img/team/${x.team.logo}.webp" alt="">` : ''}<b>${esc(x.team.name)}</b></span>` : '<span class="fyteam fa"><b>FREE AGENT</b></span>';
   return `<div class="fyc ${id} ${F.done ? (F.won === (c === 'a') ? 'won' : 'lost') : ''} ${F.cur === c && !F.done ? 'pr-turn' : ''}">
+    <div class="pr-st top">${tbStatus(x) || '<span class="dim">без эффектов</span>'}</div>
     <div class="fyp" id="${id}-pic">${faceImg(x.face)}<span class="pr-stance">${S0[1]} ${S0[2]}</span></div>
     <div class="fyi">
       <div class="fyhd"><div class="fynr"><div class="fyn">${cc ? `<span class="fzfl">${flagOf(cc)}</span>` : ''}<b>${esc(x.name)}</b></div>
@@ -5099,7 +5100,6 @@ function fzCard(x, id) {   // карточка бойца: портрет с р�
       <div class="fyb"><span>HP</span><div class="fzbar hp"><i style="width:${x.hp / x.hpMax * 100}%"></i></div><em>${x.hp}/${x.hpMax}</em></div>
       <div class="fyb"><span>ЦЫ</span><div class="fzbar qi"><i style="width:${x.qi}%"></i></div><em>${x.qi}/100</em></div>
     </div>
-    <div class="pr-st">${tbStatus(x)}</div>
   </div>`;
 }
 function tbRange(x, y, n, base, opt = {}) { const m = dealtMul(x) * takenMul(y, opt.pierce) * (opt.k || 1) * base * n; return `${Math.round(m * (1 - TB.spread) * (opt.sure ? 1 : 0.9))}–${Math.round(m * (1 + TB.spread))}`; }
@@ -5116,7 +5116,7 @@ function tbMenu() {   // всплывающее меню хода: стойки,
   ];
   return `<div class="pr-menu ${MENU.open ? '' : 'min'}">
     <div class="pr-mh"><div><small>${F.a.me && F.b.me ? 'Ход игрока' : 'Твой ход'}</small><b>Ходит ${esc(x.name)}</b></div>
-      <div class="pr-mini">${[[x, x === F.a ? 'a' : 'b'], [y, y === F.a ? 'a' : 'b']].map(([f, c]) => `<div class="${c}"><span>${esc(f.name)}</span><i class="h"><u style="width:${f.hp / f.hpMax * 100}%"></u></i><i class="q"><u style="width:${f.qi}%"></u></i></div>`).join('')}</div>
+      <div class="pr-mini">${[[x, x === F.a ? 'a' : 'b'], [y, y === F.a ? 'a' : 'b']].map(([f, c]) => `<div class="${c}"><span>${esc(f.name)}</span><em class="h">❤ ${f.hp}</em><em class="q">⚡ ${f.qi}</em><i class="h"><u style="width:${f.hp / f.hpMax * 100}%"></u></i></div>`).join('')}</div>
       <button class="pr-tog" data-a="fmenu">${MENU.open ? 'Свернуть ▾' : 'Меню ▴'}</button></div>
     ${AUTOB ? ibtn('auto', 'fauto', '', 'Автоход', 'ibauto') : ''}
     <div class="pr-mb">
