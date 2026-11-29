@@ -1124,6 +1124,7 @@ html.land .pr-menu{max-height:92vh;max-width:820px}html.land .pr-acts{grid-templ
 .dhr{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dhr.one{grid-template-columns:minmax(0,1fr);margin-top:6px}
 .dhm{border:1px solid var(--line);border-radius:10px;background:var(--nest);overflow:hidden;min-width:0}.dhm.me{border-color:var(--gold)}.dhm small{display:block;font-size:10.5px;color:var(--dim);padding:3px 7px 0}
 .dhs{display:flex;align-items:center;gap:6px;padding:4px 7px;font-size:12.5px}.dhs span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dhs.win{background:rgba(101,217,121,.14)}.dhs.win b{color:var(--good)}.dhs.lose{opacity:.6}
+.tabs .ttimg{padding:0!important;background:none!important;border:0!important;line-height:0;box-shadow:none!important}.tabs .ttimg img{width:100%;height:auto;display:block}.tabs .ttimg:disabled{opacity:.4}
 </style></head>
 <body><div id="stage"><div id="app"></div></div><button id="orient" type="button" aria-label="Повернуть экран" title="Повернуть экран">⟳</button>
 <script>
@@ -5232,7 +5233,7 @@ function viewTRun() {
   const bracket = h;
   const results = R.M.filter(m => m.done).slice().reverse().slice(0, 40);
   const res = `<div class="card">${results.length ? results.map(m => `<div class="dim" style="font-size:12px;margin-top:6px">${stageName(m.st)}${m.label ? ' · ' + esc(m.label) : ''}</div>${series(m)}`).join('') : '<div class="dim">Матчей пока не было.</div>'}</div>`;
-  const tb = (k, t, dis) => `<button class="${tab === k ? 'on' : ''}" data-a="ttab" data-v="${k}" ${dis ? 'disabled' : ''}>${t}</button>`;
+  const tb = (k, t, dis) => `<button class="ttimg ${tab === k ? 'on' : ''}" data-a="ttab" data-v="${k}" ${dis ? 'disabled' : ''} aria-label="${t}"><img src="img/btn/ttab_${({ groups: 'grp', bracket: 'grid', results: 'res' })[k]}_${tab === k ? 1 : 0}.webp" alt="${t}"></button>`;
   const body = tab === 'bracket' ? (bracket || '<div class="card dim">Сетка появится после групп.</div>') : tab === 'results' ? res : (groups || '<div class="card dim">В этом формате нет групп — смотри сетку.</div>');
   return wrap(`<div class="tgrid"><div class="tleft">${lead}</div><div class="tright"><div class="tabs">${tb('groups', 'Группы')}${tb('bracket', 'Сетка')}${tb('results', 'Результаты')}</div>${body}</div></div>`);
 }
