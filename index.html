@@ -3870,9 +3870,13 @@ function tRun(R, auto) {   // доиграть всё, что можно без 
   let guard = 0;
   while (!R.done && guard++ < 500) {
     let waiting = false;
-    for (const m of tStage(R, R.stage)) {
+    const sm = tStage(R, R.stage), hm = auto ? [] : sm.filter(m => !m.done && (isHum(R, m.a) || isHum(R, m.b)));
+    const pl = id => sm.reduce((n, m) => n + (m.done && (m.a === id || m.b === id) ? 1 : 0), 0);
+    const hp = hm.length ? Math.min(...hm.flatMap(m => [m.a, m.b].filter(id => isHum(R, id))).map(pl)) : Infinity;   // соперники не убегают вперёд: у всех сыграно не больше боёв, чем у игрока
+    for (const m of sm) {
       if (m.done) continue;
       if ((isHum(R, m.a) || isHum(R, m.b)) && !auto) { waiting = true; continue; }
+      if (pl(m.a) >= hp || pl(m.b) >= hp) { waiting = true; continue; }
       while (!m.done) tGame(m, tSimGame(R, m.a, m.b));
     }
     if (waiting) return;
