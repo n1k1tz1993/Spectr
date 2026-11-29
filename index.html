@@ -5166,7 +5166,7 @@ function fightLoop() {   // после отрисовки: старт боя, в
       <div class="fwn">${wc ? `<span class="fzfl">${flagOf(wc)}</span>` : ''}<b>${esc(W.name)}</b></div>
       ${wc ? `<div class="dim">${esc(COUNTRIES[wc] || '')}</div>` : ''}
       ${W.beast ? '<div class="dim">Дикий зверь</div>' : `<div class="fwr"><img src="img/rank_${lg2.id}.webp" alt=""><span>${lg2.n}</span><b>${W.rating}</b></div>`}
-      ${ibtn('continue', 'fend', '', 'Продолжить')}${ibtn('flog', 'flogview', '', 'Журнал боя')}</div>`;
+      ${ibtn('fcont', 'fend', '', 'Продолжить')}${ibtn('flog', 'flogview', '', 'Журнал боя')}</div>`;
     setTimeout(() => { if (F && F.done && !document.querySelector('.fwin')) document.body.appendChild(ov); }, 900);
   }
 }
