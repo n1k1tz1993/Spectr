@@ -1391,10 +1391,11 @@ const CONS = [
   { k: 'rage', n: 'Сыворотка «Ярость»', d: 'Ты бьёшь сильнее — но и сам открываешься для ударов.', cost: 35 },
   { k: 'vamp', n: 'Кровавый кристалл', d: 'Тянет силу из каждого твоего удара и возвращает её тебе.', cost: 50 },
   { k: 'crit', n: 'Линза фокуса', d: 'Огранённый кристалл собирает Цы в точку: удары находят самое уязвимое место.', cost: 40 },
+  { k: 'tag', n: 'Маячок', d: 'Крошечный передатчик на одежде соперника: твои удары находят цель точнее.', cost: 45 },
   { k: 'flash', n: 'Светошумовая шашка', d: 'Яркая вспышка и оглушительный хлопок. Иногда соперник теряет ориентацию и пропускает ход.', cost: 70 },
   { k: 'ana', n: 'Анаболик', d: 'Запрещённый рудный препарат. Тело наливается силой, и до конца боя ты выдерживаешь больше ударов.', cost: 400 }
 ];
-const CONS_ICO = { gren: '🔥', batt: '🔋', rage: '😡', vamp: '🩸', crit: '💥', ins: '📁', stim: '💉', smoke: '💨', ana: '💪', flash: '💫' };
+const CONS_ICO = { gren: '🔥', batt: '🔋', rage: '😡', vamp: '🩸', crit: '💥', ins: '📁', stim: '💉', smoke: '💨', ana: '💪', flash: '💫', tag: '📡' };
 const npcKit = lvl => lvl === 'pro' ? shuffle(CONS.map(c => c.k)).slice(0, rnd(3, 5)) : lvl === 'semi' && Math.random() < 0.25 ? shuffle(CONS.map(c => c.k)).slice(0, rnd(1, 2)) : [];
 const DIRTY = { n: 'Грязные контракты', d: 'Связи в тени Бюро. Ты врываешься на чужие турниры, и никто не задаёт вопросов: никаких последствий для тебя.', cost: 3000 };
 const CONS_MAX = 10;
@@ -1959,8 +1960,8 @@ const TB = {
   qiSeries: 5, qiStrike: 20, qiHits: 5.0, qiAbil: 25, qiUlt: 70, qiDef: 0, qiDefGain: 10, defCounter: 1.5, qiConc: 40, qiCritDodge: 5,
   defBlock: 0.60, concTaken: 1.15, exhaustTaken: 1.20, exhaustQi: 20,
   stance: { bal: { d: 1, t: 1 }, rage: { d: 1.3, t: 1.25 }, def: { d: 0.75, t: 0.75 } },
-  e: { stun: 0.45, drain: 18, drainSelf: 8, wound: 0.022, heal: 0.06, barrier: 0.064, barT: 3, mark: 1.5, weak: 0.66, reflect: 0.5, pierce: 1.2, seal: 3, sealK: 1.3, frenzy: 3, frzK: 0.3, frzStack: 0.10, frzMax: 3, charge: 7, chargeT: 2, chargeHit: 0.67, chargeDef: 0.5 },   // баланс (разрушительная только при 70 Цы): каждый эффект 47–53% против остальных при равной силе
-  it: { stim: 0.12, gren: 0.08, batt: 25, rage: 0.27, rageIn: 0.18, ins: 0.15, vamp: 0.36, smoke: 0.55, crit: 0.75, ana: 0.15, flash: 0.15 },
+  e: { stun: 0.45, drain: 18, drainSelf: 8, wound: 0.022, heal: 0.06, barrier: 0.064, barT: 3, mark: 1.5, weak: 0.66, reflect: 0.5, pierce: 1.2, seal: 3, sealK: 1.3, frenzy: 3, frzK: 0.3, frzStack: 0.10, frzMax: 3, charge: 2.2, chargeT: 1 },   // баланс (разрушительная только при 70 Цы): каждый эффект 47–53% против остальных при равной силе
+  it: { stim: 0.12, gren: 0.08, batt: 25, rage: 0.27, rageIn: 0.18, ins: 0.15, vamp: 0.36, smoke: 0.55, crit: 0.75, ana: 0.15, flash: 0.15, tag: 0.15 },
   fatigueFrom: 8, fatigue: 0.05, init: 40,
 };
 const STANCES = [['bal', '⚖', 'Баланс', '100% / 100%'], ['rage', '🔥', 'Ярость', '+30% / +25%'], ['def', '🛡', 'Защитная', '−25% / −25%']];
@@ -1976,13 +1977,13 @@ const EFFECTS = [   // эффекты обычной способности: и�
   ['reflect', 'Отражение', '50% урона следующей атаки соперника возвращается ему'],
   ['seal', 'Печать', 'Удар +30%. Соперник 3 хода не может применять способности, удар Цы и разрушительную'],
   ['frenzy', 'Натиск', '3 хода серии ударов сильнее на 30% и +10% за каждую серию подряд (до +30%). Под печатью серии усилены автоматически. Любое другое действие, оглушение или удар в защиту сбивают разгон'],
-  ['charge', 'Заряд', 'Вешает на соперника заряд: через 2 его хода взрыв. Каждая атака соперника ослабляет заряд на треть, защита — вдвое. Оглушённый соперник получает взрыв целиком'],
+  ['charge', 'Заряд', 'Вешает на соперника заряд: после его следующего хода — взрыв примерно на половину удара способности. Защита в этот ход блокирует взрыв, как обычный удар'],
 ];
 const effOf = k => EFFECTS.find(e => e[0] === k) || EFFECTS[0];
 const ITEM_TB = {   // что делают расходники в пошаговом бою
   ins: 'Следующее действие: удары не промахиваются и +15% урона', stim: 'Лечит 12% HP', smoke: 'Следующий ход соперника: каждый удар промахивается с шансом +55%',
   gren: 'Мгновенно наносит 8% HP соперника', batt: '+25 Цы', rage: 'До твоего следующего хода: наносишь +27%, получаешь +18%',
-  vamp: 'Этот ход: лечишь 36% нанесённого урона', crit: 'Этот ход: шанс крита 75%', ana: 'До конца боя: +15% к максимуму HP', flash: '15% шанс оглушить соперника: он пропустит следующий ход'
+  vamp: 'Этот ход: лечишь 36% нанесённого урона', crit: 'Этот ход: шанс крита 75%', ana: 'До конца боя: +15% к максимуму HP', tag: 'Соперник 2 хода получает +15% урона. Складывается с Меткой и другими эффектами', flash: '15% шанс оглушить соперника: он пропустит следующий ход'
 };
 const SKILL_NAMES = {   // названия обычных способностей по эффекту (боты и кнопка «случайная способность»)
   stun: ['Сотрясающий удар', 'Оглушающий рёв', 'Удар по нервам', 'Громовой хлопок', 'Звон в ушах', 'Ослепляющая вспышка', 'Кулак-таран', 'Ударная волна', 'Сбитое дыхание', 'Молот небес', 'Громовой кулак', 'Электрошок', 'Тигриный рёв'],
@@ -2020,7 +2021,7 @@ const tbLog = (t, c = '') => { if (!F.sim) fev(t, c); };
 function dealtMul(x) { let m = TB.stance[x.stance].d; if (x.st.weak) m *= TB.e.weak; if (x.st.rageItem) m *= 1 + TB.it.rage; if (x.tmp.ins) m *= 1 + TB.it.ins; return m; }
 function takenMul(y, pierce) {
   let m = pierce ? Math.max(1, TB.stance[y.stance].t) : TB.stance[y.stance].t;
-  if (y.st.mark) m *= TB.e.mark; if (y.conc) m *= TB.concTaken; if (y.exhausted) m *= TB.exhaustTaken; if (y.st.rageItem) m *= 1 + TB.it.rageIn;
+  if (y.st.mark) m *= TB.e.mark; if (y.st.tag) m *= 1 + TB.it.tag; if (y.conc) m *= TB.concTaken; if (y.exhausted) m *= TB.exhaustTaken; if (y.st.rageItem) m *= 1 + TB.it.rageIn;
   if (y.defend && !pierce) m *= 1 - TB.defBlock;
   return m;
 }
@@ -2051,7 +2052,6 @@ function tbAction(x, act) {
   const y = tbOpp(x), yHp0 = y.hp;
   x.conc = false; x.defend = false;
   const frz = x.st.frenzy || 0;   // натиск: был активен до этого действия
-  if (x.st.charge) x.st.charge.k *= act === 'def' ? TB.e.chargeDef : ['series', 'qi', 'abil', 'ult'].includes(act) ? TB.e.chargeHit : 1;   // заряд на мне: атака ослабляет на треть, защита — вдвое
   if (act === 'series') {
     const fk = frz ? 1 + TB.e.frzK + TB.e.frzStack * (x.st.fst || 0) : x.skill.eff === 'frenzy' && x.st.seal ? 1 + TB.e.frzK : 1;   // под печатью натиск работает сам
     const r = tbStrikes(x, y, TB.series, TB.hit(x.p), { k: fk });
@@ -2102,7 +2102,7 @@ function tbEffect(x, y) {
   else if (e === 'reflect') { x.st.reflect = 1; tbLog(`${x.name} готов отразить удар.`, 'nt'); }
   else if (e === 'seal') { y.st.seal = TB.e.seal; tbLog(`${y.name} запечатан на ${TB.e.seal} хода.`, 'nt'); }
   else if (e === 'frenzy') { x.st.frenzy = TB.e.frenzy; x.st.fst = 0; tbLog(`${x.name} входит в Натиск на ${TB.e.frenzy} хода: серии ударов набирают силу.`, 'ab'); tbFx(x, '🔥 Натиск', 'info'); }
-  else if (e === 'charge') { if (y.st.charge) tbLog(`На ${y.name} уже висит заряд.`, 'nt'); else { y.st.charge = { t: TB.e.chargeT, k: 1, d: TB.hit(x.p) * TB.e.charge * dealtMul(x) }; tbLog(`💣 ${y.name}: заряд! Взрыв через ${TB.e.chargeT} хода — атакуй или защищайся, чтобы ослабить.`, 'crit'); tbFx(y, '💣 Заряд', 'info'); } }
+  else if (e === 'charge') { if (y.st.charge) tbLog(`На ${y.name} уже висит заряд.`, 'nt'); else { y.st.charge = { t: TB.e.chargeT, d: TB.hit(x.p) * TB.e.charge * dealtMul(x) }; tbLog(`💣 ${y.name}: заряд! Взорвётся после его хода — защита ослабит взрыв.`, 'crit'); tbFx(y, '💣 Заряд', 'info'); } }
 }
 const tbItems = x => x.H && !F.sim ? CONS.map(c => c.k).filter(k => consOf(x.H, k) > 0 || x.used[k]) : x.H ? [] : (x.kit || []);   // герой — из инвентаря (в фоновых боях не тратит), бот — свой набор
 function tbUseItem(x, k) {
@@ -2113,6 +2113,7 @@ function tbUseItem(x, k) {
   else if (k === 'gren') { const d = tbDmg(x, y, y.hpMax * TB.it.gren); tbFx(y, '🔥 −' + d, 'dmg'); }
   else if (k === 'batt') { x.qi = Math.min(TB.qiMax, x.qi + TB.it.batt); tbFx(x, '+' + TB.it.batt + ' Цы', 'info'); }
   else if (k === 'ana') { const a = Math.round(x.hpMax * TB.it.ana); x.hpMax += a; x.hp += a; tbFx(x, '💪 +' + a + ' HP', 'heal'); }
+  else if (k === 'tag') { y.st.tag = 2; tbLog(`📡 На ${y.name} маячок: 2 хода получает +15% урона.`, 'nt'); }
   else if (k === 'flash') { if (Math.random() < TB.it.flash) { y.st.stun = 1; tbLog(`💫 ${y.name} оглушён вспышкой!`, 'crit'); tbFx(y, 'Оглушён', 'info'); } else tbLog(`${y.name} устоял после вспышки.`, 'nt'); }
   else if (k === 'smoke') x.st.smoke = 1;
   else if (k === 'rage') x.st.rageItem = 1;
@@ -2128,7 +2129,7 @@ function tbStart() {   // начало хода текущего бойца
   if (x.st.rageItem) delete x.st.rageItem;
   if (x.turns >= TB.fatigueFrom) { const d = Math.round(x.hpMax * TB.fatigue); x.hp = Math.max(0, x.hp - d); tbLog(`${x.name} устаёт: −${d}.`, 'nt'); if (x.hp <= 0) return tbFinish(y); }
   if (x.st.wound) { const d = Math.round(x.hpMax * TB.e.wound); x.hp = Math.max(0, x.hp - d); tbLog(`${x.name}: рана −${d}.`, 'nt'); tbFx(x, '−' + d, 'dmg'); if (--x.st.wound <= 0) delete x.st.wound; if (x.hp <= 0) return tbFinish(y); }
-  for (const k of ['mark', 'weak']) if (x.st[k] && --x.st[k] <= 0) delete x.st[k];
+  for (const k of ['mark', 'weak', 'tag']) if (x.st[k] && --x.st[k] <= 0) delete x.st[k];
   if (x.st.barT && --x.st.barT <= 0) { delete x.st.barT; if (x.st.barrier) { delete x.st.barrier; tbLog(`${x.name}: щит рассеялся.`, 'nt'); } }   // щит держится несколько ходов соперника
   if (x.exhausted) { x.qi = Math.min(TB.qiMax, x.qi + TB.exhaustQi); x.exhausted = false; tbLog(`${x.name} приходит в себя после истощения (+${TB.exhaustQi} Цы) и пропускает ход.`, 'qi'); return tbEnd(x, true); }
   if (x.st.stun) { delete x.st.stun; delete x.st.fst; x.qi = Math.min(TB.qiMax, x.qi + TB.qiTurn); tbLog(`${x.name} оглушён и пропускает ход.`, 'nt'); return tbEnd(x, true); }
@@ -2142,8 +2143,8 @@ function tbEnd(x) {
   if (x.hp <= 0) return tbFinish(y);
   if (x.st.seal && --x.st.seal <= 0) delete x.st.seal;
   if (x.st.charge && --x.st.charge.t <= 0) {   // взрыв заряда в конце второго хода носителя
-    const c = x.st.charge; delete x.st.charge; const d = tbDmg(y, x, c.d * c.k * TB.stance[x.stance].t * (x.st.mark ? TB.e.mark : 1));
-    tbLog(`💥 Заряд взрывается: ${x.name} получает ${d} урона${c.k < 0.99 ? ` (ослаблен до ${Math.round(c.k * 100)}%)` : ' — в полную силу!'}.`, 'crit'); tbFx(x, '💥 −' + d, 'dmg');
+    const c = x.st.charge; delete x.st.charge; const d = tbDmg(y, x, c.d * takenMul(x));   // как обычный удар: защита, стойка, метка
+    tbLog(`💥 Заряд взрывается: ${x.name} получает ${d} урона${x.defend ? ' (защита смягчила)' : ''}.`, 'crit'); tbFx(x, '💥 −' + d, 'dmg');
     if (x.hp <= 0) return tbFinish(y);
   }
   F.cur = F.cur === 'a' ? 'b' : 'a'; F.round++;
@@ -2159,7 +2160,8 @@ function tbAIItems(x, y) {
   if (has('batt') && x.qi < 35) return tbUseItem(x, 'batt');
   if (has('gren') && (y.hp < y.hpMax * 0.12 || Math.random() < 0.25)) return tbUseItem(x, 'gren');
   if (has('smoke') && y.qi >= 70 && !y.ultUsed) return tbUseItem(x, 'smoke');
-  if (has('flash') && (y.st.charge && y.st.charge.t <= 1 || Math.random() < 0.15)) return tbUseItem(x, 'flash');
+  if (has('flash') && (y.st.charge || Math.random() < 0.15)) return tbUseItem(x, 'flash');
+  if (has('tag') && !y.st.tag && (y.st.mark || Math.random() < 0.3)) return tbUseItem(x, 'tag');
   if (has('crit') && Math.random() < 0.3) return tbUseItem(x, 'crit');
   if (has('rage') && x.hp > x.hpMax * 0.5 && Math.random() < 0.3) return tbUseItem(x, 'rage');
   if (has('vamp') && x.hp < x.hpMax * 0.7 && Math.random() < 0.4) return tbUseItem(x, 'vamp');
@@ -2181,7 +2183,7 @@ function tbAI(x) {
   else if (rand) act = ['series', 'series', canAbil(x) ? 'abil' : 'series', x.qi < 40 ? 'conc' : 'series', canUlt(x) && x.qi >= TB.qiUlt ? 'ult' : 'series', canQi(x) ? 'qi' : 'series'][rnd(0, 5)];
   else {
     const threat = !y.ultUsed && y.qi + TB.qiTurn >= TB.qiUlt;
-    if (x.st.charge && x.st.charge.t <= 1 && x.st.charge.k > 0.6 && Math.random() < 0.3 + sk * 0.4) act = 'def';   // заряд вот-вот рванёт — гасим защитой
+    if (x.st.charge && Math.random() < 0.25 + sk * 0.4) act = 'def';   // на мне заряд — гасим защитой
     else if (x.st.frenzy && Math.random() < 0.6 + sk * 0.3) act = 'series';   // натиск — бить сериями
     else if (threat && Math.random() < 0.5 + sk * 0.4) act = 'def';   // соперник готов к разрушительной — уйти в защиту
     else if (canUlt(x) && x.qi >= TB.qiUlt && (oR < 0.6 || hpR < 0.45 || Math.random() < 0.3)) act = 'ult';
@@ -4801,7 +4803,7 @@ const MECH = [
   ['Контракты и команды', 'После хорошего полупрофессионального турнира команда может предложить контракт на 3 недели: нужно сыграть за неё полупро-турнир, зато призовые выше. Игрок про-команды полупро-контракты не получает.'],
   ['Wild Card и Чемпионат мира', 'Раз в сезон проходит Wild Card. Регистрируется любой игрок на первом этапе. Лучшие выходят на Чемпионат мира. Первая победа в Wild Card навсегда добавляет силу.'],
   ['Крипта и медийность', 'Крипта — деньги Спектров. Её дают турниры, лиги, миссии и события. Медийность умножает всю заработанную крипту, до ×2. Её поднимают машина, интервью и подкасты, дорогие артефакты и реклама. Компромат её снижает.'],
-  ['Бой', 'Бой пошаговый. Каждый ход — удар, защита, способность, Удар Цы или суперспособность (нужно 70 Цы). Защита бесплатна, даёт Цы и готовит контрудар. Расходники работают один раз за бой и запрещены в матчах лиги. У способности один из 12 эффектов. Натиск разгоняет серии ударов и работает даже под печатью. Заряд взрывается через 2 хода соперника, а его атаки и защита этот заряд ослабляют. Если оглушить соперника светошумовой шашкой, заряд рванёт в полную силу.'],
+  ['Бой', 'Бой пошаговый. Каждый ход — удар, защита, способность, Удар Цы или суперспособность (нужно 70 Цы). Защита бесплатна, даёт Цы и готовит контрудар. Расходники работают один раз за бой и запрещены в матчах лиги. У способности один из 12 эффектов. Натиск разгоняет серии ударов и работает даже под печатью. Заряд взрывается после следующего хода соперника — он может смягчить взрыв защитой, но тогда тратит ход. Если оглушить его светошумовой шашкой, защититься он не сможет. Маячок из магазина слабее Метки, но складывается с ней.'],
   ['Миссии', 'Миссии берут в Бюро. Поручения D — мелкая работа за 1 действие и немного крипты. Ранг C длится 1 неделю, B — 2, A — 3, S — 2. Можно идти одному или втроём с игроками своего региона. Шанс успеха C–A зависит от средней силы отряда. В миссии S в конце ждёт босс: бойцы выходят по очереди, урон по боссу сохраняется, успех — только если босс повержен. За миссии C–S даётся рейтинг.'],
   ['Командные режимы', 'Командный матч — серия игр. В игре бойцы команд выходят по очереди: победитель остаётся, следующий бой начинается заново с полного ХП и Цы. Игра кончается, когда у команды выбыли все бойцы. Раз в сезон проходит Лига 2на2 на 100 команд, а после неё — Лига 3на3 по тем же правилам: запись в Бюро, команды собирает драфт. В Бюро есть и региональные командные турниры на 8 команд: победа поднимает силу.'],
   ['Кафе Бюро', 'В Бюро есть кафе: из 10 блюд каждую неделю доступны 3. Блюдо даёт бонус к силе на один следующий бой — от +0,5 до +3, чем сытнее, тем дороже. Бонус еды складывается со всеми другими бонусами. Можно купить все три блюда, но действует только самое сытное: больше +3 от еды получить нельзя.'],
@@ -5079,7 +5081,7 @@ function tbStatus(x) {
   if (x.st.barrier) s.push([`🔰 Щит ${x.st.barrier}${x.st.barT ? ' · ' + x.st.barT + ' х.' : ''}`, 'good']); if (x.st.reflect) s.push(['🪞 Отражение', 'good']); if (x.st.smoke) s.push(['💨 В дыму', 'good']);
   if (x.st.stun) s.push(['💫 Оглушён', 'bad']); if (x.st.wound) s.push([`🩸 Рана ×${x.st.wound}`, 'bad']); if (x.st.mark) s.push([`🎯 Метка ×${x.st.mark}`, 'bad']);
   if (x.st.weak) s.push([`⬇ Ослаблен ×${x.st.weak}`, 'bad']); if (x.st.seal) s.push([`🔒 Печать ×${x.st.seal}`, 'bad']); if (x.st.rageItem) s.push(['😡 Сыворотка', '']);
-  if (x.st.frenzy) s.push([`🔥 Натиск ×${x.st.frenzy}${x.st.fst ? ' · разгон ' + x.st.fst : ''}`, 'good']); if (x.st.charge) s.push([`💣 Заряд · ${x.st.charge.t} х. · ${Math.round(x.st.charge.k * 100)}%`, 'bad']);
+  if (x.st.frenzy) s.push([`🔥 Натиск ×${x.st.frenzy}${x.st.fst ? ' · разгон ' + x.st.fst : ''}`, 'good']); if (x.st.charge) s.push(['💣 Заряд — взорвётся после хода', 'bad']); if (x.st.tag) s.push([`📡 Маячок ×${x.st.tag}`, 'bad']);
   if (x.ultUsed) s.push(['💥 Ульта потрачена', '']);
   return s.map(([t, c]) => `<span class="${c}">${t}</span>`).join('');
 }
