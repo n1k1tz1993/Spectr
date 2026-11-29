@@ -1999,8 +1999,12 @@ const SKILL_NAMES = {   // названия обычных способност�
 SKILL_NAMES.frenzy = ['Натиск', 'Шквал кулаков', 'Боевой раж', 'Неудержимый', 'Град ударов', 'Берсерк', 'Кулачная буря', 'Разгон', 'Бешеный ритм', 'Молотилка', 'Вихрь атак', 'Кровь кипит'];
 SKILL_NAMES.charge = ['Заряд', 'Часовая бомба', 'Отложенный взрыв', 'Тикающая метка', 'Рудная мина', 'Сердце вулкана', 'Детонатор', 'Обратный отсчёт', 'Сгусток Цы', 'Пороховая метка', 'Зерно бури', 'Сверхновая'];
 const strHash = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+const PRO_SKILL = {   // профи с новыми эффектами (иконки остаются их собственные)
+  emper0r: ['frenzy', 'Имперский натиск'], tayl0r: ['frenzy', 'Бешеный ритм'], theshai: ['frenzy', 'Пылающий раж'],
+  boxxer: ['charge', 'Обратный отсчёт'], pokki: ['charge', 'Сюрприз в эфире'], amee: ['charge', 'Накопленный заряд'], inphi: ['charge', 'Отложенный ход'] };
 function skillOf(name, abil) {   // обычная способность: у героя своя, у ботов — постоянная по нику
   if (abil && abil.skill) return abil.skill;
+  const ov = PRO_SKILL[String(name).toLowerCase()]; if (ov) return { name: ov[1], icon: (strHash(name) >>> 8) % ABIL_ICON_COUNT, eff: ov[0] };
   const pro = PRO_IC.has(String(name).toLowerCase()), h = strHash(name), e = EFFECTS[h % (pro ? 10 : EFFECTS.length)][0], ns = pro ? SKILL_NAMES[e].slice(0, 10) : SKILL_NAMES[e];   // у профи — прежние 10 эффектов   // у профи — прежние названия (под них нарисованы иконки)
   return { name: ns[(h >>> 4) % ns.length], icon: (h >>> 8) % ABIL_ICON_COUNT, eff: e };
 }
