@@ -1960,7 +1960,7 @@ const TB = {
   qiSeries: 5, qiStrike: 20, qiHits: 5.0, qiAbil: 25, qiUlt: 70, qiDef: 0, qiDefGain: 10, defCounter: 1.5, qiConc: 40, qiCritDodge: 5,
   defBlock: 0.60, concTaken: 1.15, exhaustTaken: 1.20, exhaustQi: 20,
   stance: { bal: { d: 1, t: 1 }, rage: { d: 1.3, t: 1.25 }, def: { d: 0.75, t: 0.75 } },
-  e: { stun: 0.45, drain: 18, drainSelf: 8, wound: 0.022, heal: 0.06, barrier: 0.064, barT: 3, mark: 1.5, weak: 0.66, reflect: 0.5, pierce: 1.2, seal: 3, sealK: 1.3, frenzy: 3, frzK: 0.3, frzStack: 0.10, frzMax: 3, charge: 2.2, chargeT: 1 },   // баланс (разрушительная только при 70 Цы): каждый эффект 47–53% против остальных при равной силе
+  e: { stun: 0.45, drain: 18, drainSelf: 8, wound: 0.022, heal: 0.06, barrier: 0.064, barT: 3, mark: 1.5, weak: 0.66, reflect: 0.5, pierce: 1.2, seal: 3, sealK: 1.3, frenzy: 3, frzK: 0.4, charge: 2.2, chargeT: 1 },   // баланс (разрушительная только при 70 Цы): каждый эффект 47–53% против остальных при равной силе
   it: { stim: 0.12, gren: 0.08, batt: 25, rage: 0.27, rageIn: 0.18, ins: 0.15, vamp: 0.36, smoke: 0.55, crit: 0.75, ana: 0.15, flash: 0.15, tag: 0.15 },
   fatigueFrom: 8, fatigue: 0.05, init: 40,
 };
@@ -1976,7 +1976,7 @@ const EFFECTS = [   // эффекты обычной способности: и�
   ['weak', 'Ослабление', 'Соперник 2 хода наносит −34% урона'],
   ['reflect', 'Отражение', '50% урона следующей атаки соперника возвращается ему'],
   ['seal', 'Печать', 'Удар +30%. Соперник 3 хода не может применять способности, удар Цы и разрушительную'],
-  ['frenzy', 'Натиск', '3 хода серии ударов сильнее на 30% и +10% за каждую серию подряд (до +30%). Под печатью серии усилены автоматически. Любое другое действие, оглушение или удар в защиту сбивают разгон'],
+  ['frenzy', 'Натиск', 'Следующие 3 хода серии ударов наносят +40% урона'],
   ['charge', 'Заряд', 'Вешает на соперника заряд: после его следующего хода — взрыв примерно на половину удара способности. Защита в этот ход блокирует взрыв, как обычный удар'],
 ];
 const effOf = k => EFFECTS.find(e => e[0] === k) || EFFECTS[0];
@@ -2053,9 +2053,8 @@ function tbAction(x, act) {
   x.conc = false; x.defend = false;
   const frz = x.st.frenzy || 0;   // натиск: был активен до этого действия
   if (act === 'series') {
-    const fk = frz ? 1 + TB.e.frzK + TB.e.frzStack * (x.st.fst || 0) : x.skill.eff === 'frenzy' && x.st.seal ? 1 + TB.e.frzK : 1;   // под печатью натиск работает сам
+    const fk = frz ? 1 + TB.e.frzK : 1;
     const r = tbStrikes(x, y, TB.series, TB.hit(x.p), { k: fk });
-    if (frz) { x.st.fst = y.defend ? 0 : Math.min(TB.e.frzMax, (x.st.fst || 0) + 1); if (fk > 1) tbLog(`🔥 Натиск: серия ×${fk.toFixed(2).replace('.', ',')}.`, 'ab'); }
     x.qi = Math.min(TB.qiMax, x.qi + TB.qiSeries);
     tbLog(`${x.name}: серия ударов — ${r.hits.map(h => h ? h.d + (h.c ? '!' : '') : 'мимо').join(' · ')} = ${r.total} урона.`, r.crits >= 2 ? 'crit' : '');   // каждый удар серии отдельно, «!» — крит
     r.hits.forEach((h, i) => tbFx(y, h ? (h.c ? '✦ −' : '−') + h.d : 'мимо', h ? (h.c ? 'dmg crit' : 'dmg') : 'info', 1 + i * 170)); F.fxHold = r.hits.length * 170 + 500;   // серия: цифры всплывают по очереди лесенкой tbReflect(x, y, r.total);
@@ -2084,7 +2083,7 @@ function tbAction(x, act) {
     const c = tbStrikes(y, x, 1, TB.hit(y.p) * TB.defCounter, { sure: true });
     tbLog(`🛡 ${y.name}: контрудар — ${c.total} урона.`, 'ab'); tbFx(x, '🛡 −' + c.total, 'dmg');
   }
-  if (frz) { if (act !== 'series') delete x.st.fst; if (--x.st.frenzy <= 0) { delete x.st.frenzy; delete x.st.fst; } }
+  if (frz && --x.st.frenzy <= 0) delete x.st.frenzy;
   x.tmp = {};
   if (y.st.smoke) delete y.st.smoke;
   if (y.hp > 0) hpMark(y);
@@ -2101,7 +2100,7 @@ function tbEffect(x, y) {
   else if (e === 'weak') { y.st.weak = 2; tbLog(`${y.name} ослаблен: −${Math.round((1 - TB.e.weak) * 100)}% урона 2 хода.`, 'nt'); }
   else if (e === 'reflect') { x.st.reflect = 1; tbLog(`${x.name} готов отразить удар.`, 'nt'); }
   else if (e === 'seal') { y.st.seal = TB.e.seal; tbLog(`${y.name} запечатан на ${TB.e.seal} хода.`, 'nt'); }
-  else if (e === 'frenzy') { x.st.frenzy = TB.e.frenzy; x.st.fst = 0; tbLog(`${x.name} входит в Натиск на ${TB.e.frenzy} хода: серии ударов набирают силу.`, 'ab'); tbFx(x, '🔥 Натиск', 'info'); }
+  else if (e === 'frenzy') { x.st.frenzy = TB.e.frenzy; tbLog(`${x.name} входит в Натиск: ${TB.e.frenzy} хода серии ударов сильнее.`, 'ab'); tbFx(x, '🔥 Натиск', 'info'); }
   else if (e === 'charge') { if (y.st.charge) tbLog(`На ${y.name} уже висит заряд.`, 'nt'); else { y.st.charge = { t: TB.e.chargeT, d: TB.hit(x.p) * TB.e.charge * dealtMul(x) }; tbLog(`💣 ${y.name}: заряд! Взорвётся после его хода — защита ослабит взрыв.`, 'crit'); tbFx(y, '💣 Заряд', 'info'); } }
 }
 const tbItems = x => x.H && !F.sim ? CONS.map(c => c.k).filter(k => consOf(x.H, k) > 0 || x.used[k]) : x.H ? [] : (x.kit || []);   // герой — из инвентаря (в фоновых боях не тратит), бот — свой набор
@@ -2132,7 +2131,7 @@ function tbStart() {   // начало хода текущего бойца
   for (const k of ['mark', 'weak', 'tag']) if (x.st[k] && --x.st[k] <= 0) delete x.st[k];
   if (x.st.barT && --x.st.barT <= 0) { delete x.st.barT; if (x.st.barrier) { delete x.st.barrier; tbLog(`${x.name}: щит рассеялся.`, 'nt'); } }   // щит держится несколько ходов соперника
   if (x.exhausted) { x.qi = Math.min(TB.qiMax, x.qi + TB.exhaustQi); x.exhausted = false; tbLog(`${x.name} приходит в себя после истощения (+${TB.exhaustQi} Цы) и пропускает ход.`, 'qi'); return tbEnd(x, true); }
-  if (x.st.stun) { delete x.st.stun; delete x.st.fst; x.qi = Math.min(TB.qiMax, x.qi + TB.qiTurn); tbLog(`${x.name} оглушён и пропускает ход.`, 'nt'); return tbEnd(x, true); }
+  if (x.st.stun) { delete x.st.stun; x.qi = Math.min(TB.qiMax, x.qi + TB.qiTurn); tbLog(`${x.name} оглушён и пропускает ход.`, 'nt'); return tbEnd(x, true); }
   x.qi = Math.min(TB.qiMax, x.qi + TB.qiTurn);
   if (!x.me || F.sim || F.fast) { if (F.sim || F.fast) tbAI(x); else { F.busy = true; fightPaint(); const f0 = F; setTimeout(() => { if (F !== f0 || F.done) return; F.busy = false; tbAI(x); }, 900); } }
   else { F.await = true; fightPaint(); }   // ждём решения игрока; время на ход не ограничено
@@ -4803,7 +4802,7 @@ const MECH = [
   ['Контракты и команды', 'После хорошего полупрофессионального турнира команда может предложить контракт на 3 недели: нужно сыграть за неё полупро-турнир, зато призовые выше. Игрок про-команды полупро-контракты не получает.'],
   ['Wild Card и Чемпионат мира', 'Раз в сезон проходит Wild Card. Регистрируется любой игрок на первом этапе. Лучшие выходят на Чемпионат мира. Первая победа в Wild Card навсегда добавляет силу.'],
   ['Крипта и медийность', 'Крипта — деньги Спектров. Её дают турниры, лиги, миссии и события. Медийность умножает всю заработанную крипту, до ×2. Её поднимают машина, интервью и подкасты, дорогие артефакты и реклама. Компромат её снижает.'],
-  ['Бой', 'Бой пошаговый. Каждый ход — удар, защита, способность, Удар Цы или суперспособность (нужно 70 Цы). Защита бесплатна, даёт Цы и готовит контрудар. Расходники работают один раз за бой и запрещены в матчах лиги. У способности один из 12 эффектов. Натиск разгоняет серии ударов и работает даже под печатью. Заряд взрывается после следующего хода соперника — он может смягчить взрыв защитой, но тогда тратит ход. Если оглушить его светошумовой шашкой, защититься он не сможет. Маячок из магазина слабее Метки, но складывается с ней.'],
+  ['Бой', 'Бой пошаговый. Каждый ход — удар, защита, способность, Удар Цы или суперспособность (нужно 70 Цы). Защита бесплатна, даёт Цы и готовит контрудар. Расходники работают один раз за бой и запрещены в матчах лиги. У способности один из 12 эффектов. Натиск на 3 хода усиливает серии ударов. Заряд взрывается после следующего хода соперника — он может смягчить взрыв защитой, но тогда тратит ход. Если оглушить его светошумовой шашкой, защититься он не сможет. Маячок из магазина слабее Метки, но складывается с ней.'],
   ['Миссии', 'Миссии берут в Бюро. Поручения D — мелкая работа за 1 действие и немного крипты. Ранг C длится 1 неделю, B — 2, A — 3, S — 2. Можно идти одному или втроём с игроками своего региона. Шанс успеха C–A зависит от средней силы отряда. В миссии S в конце ждёт босс: бойцы выходят по очереди, урон по боссу сохраняется, успех — только если босс повержен. За миссии C–S даётся рейтинг.'],
   ['Командные режимы', 'Командный матч — серия игр. В игре бойцы команд выходят по очереди: победитель остаётся, следующий бой начинается заново с полного ХП и Цы. Игра кончается, когда у команды выбыли все бойцы. Раз в сезон проходит Лига 2на2 на 100 команд, а после неё — Лига 3на3 по тем же правилам: запись в Бюро, команды собирает драфт. В Бюро есть и региональные командные турниры на 8 команд: победа поднимает силу.'],
   ['Кафе Бюро', 'В Бюро есть кафе: из 10 блюд каждую неделю доступны 3. Блюдо даёт бонус к силе на один следующий бой — от +0,5 до +3, чем сытнее, тем дороже. Бонус еды складывается со всеми другими бонусами. Можно купить все три блюда, но действует только самое сытное: больше +3 от еды получить нельзя.'],
@@ -5081,7 +5080,7 @@ function tbStatus(x) {
   if (x.st.barrier) s.push([`🔰 Щит ${x.st.barrier}${x.st.barT ? ' · ' + x.st.barT + ' х.' : ''}`, 'good']); if (x.st.reflect) s.push(['🪞 Отражение', 'good']); if (x.st.smoke) s.push(['💨 В дыму', 'good']);
   if (x.st.stun) s.push(['💫 Оглушён', 'bad']); if (x.st.wound) s.push([`🩸 Рана ×${x.st.wound}`, 'bad']); if (x.st.mark) s.push([`🎯 Метка ×${x.st.mark}`, 'bad']);
   if (x.st.weak) s.push([`⬇ Ослаблен ×${x.st.weak}`, 'bad']); if (x.st.seal) s.push([`🔒 Печать ×${x.st.seal}`, 'bad']); if (x.st.rageItem) s.push(['😡 Сыворотка', '']);
-  if (x.st.frenzy) s.push([`🔥 Натиск ×${x.st.frenzy}${x.st.fst ? ' · разгон ' + x.st.fst : ''}`, 'good']); if (x.st.charge) s.push(['💣 Заряд — взорвётся после хода', 'bad']); if (x.st.tag) s.push([`📡 Маячок ×${x.st.tag}`, 'bad']);
+  if (x.st.frenzy) s.push([`🔥 Натиск ×${x.st.frenzy}`, 'good']); if (x.st.charge) s.push(['💣 Заряд — взорвётся после хода', 'bad']); if (x.st.tag) s.push([`📡 Маячок ×${x.st.tag}`, 'bad']);
   if (x.ultUsed) s.push(['💥 Ульта потрачена', '']);
   return s.map(([t, c]) => `<span class="${c}">${t}</span>`).join('');
 }
