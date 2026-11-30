@@ -2873,7 +2873,7 @@ function lgDraft(L) {
   if (r === 4) { L.fmt = 'kr12'; L.rrBo = 1; }   // Корея: Bo1 в два круга, плей-ин 3–6
 }
 const lgTeamName = (L, i) => { const T = L.teams[i]; if (L.team) return T.name; return T.h != null ? G.players[T.h].nick : T.f.name; };
-const lgRating = (L, i) => { const T = L.teams[i]; if (L.team) return tmRating(L, i); return T.h != null ? G.players[T.h].rating : T.f.rating; };
+const lgRating = (L, i) => { const T = L.teams[i]; if (L.team) return tmRating(L, i); return T.h != null ? G.players[T.h].rating : lgFighter(L, i).rating; };   // как в бою: по силе с бонусом команды
 const lgHum = (L, i) => L.team ? tmHum(L, i) : L.teams[i].h != null;
 function lgFighter(L, i) {
   const T = L.teams[i], bonus = T.bonus + (L.wc && L.phase !== 'B' ? (T.wcPlus || 0) : 0);   // полупро в 1-м этапе Wild Card: +2
