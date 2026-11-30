@@ -4226,7 +4226,7 @@ function heroStatus(H) {
 }
 const statusHtml = H => {
   const st = heroStatus(H), it = (on, cls, ico, t) => `<i class="sti ${cls} ${on ? 'on' : ''}" title="${t}">${ico}</i>`;
-  return `<div class="stat">${it(st.up, 'g', ICO_UP, st.up ? 'Есть бонус' : 'Бонуса нет')}${it(st.dn, 'r', ICO_DN, st.dn ? 'Есть штраф' : 'Штрафа нет')}${it(st.jet, 'r', ICO_JET, st.jet ? 'Джетлаг' : 'Джетлага нет')}</div>`;
+  return `<div class="stat">${it(st.up, 'g', ICO_UP, st.up ? 'Есть бонус' : 'Бонуса нет')}${it(st.dn || st.jet, 'r', ICO_DN, st.dn || st.jet ? 'Есть штраф' + (st.jet ? ' (джетлаг)' : '') : 'Штрафа нет')}</div>`;
 };
 const topBar = () => {   // шапка по макету: портрет, ник/регион/статусы, ранг и рейтинг, баланс крипты, команда; снизу — рост силы
   const lg = leagueOf(S.rating), pct = Math.max(0, Math.min(1, (S.power - GROW_FROM) / (GROW_TO - GROW_FROM))) * 100;
