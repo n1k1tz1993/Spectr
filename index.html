@@ -500,6 +500,8 @@ html.land .fza b{font-size:14px}
 .tag{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;border:1px solid var(--line)}
 .tag.plus{color:var(--good);border-color:rgba(101,217,121,.5)}.tag.minus{color:var(--bad);border-color:rgba(255,139,123,.5)}.tag.rand{color:var(--gold);border-color:rgba(245,200,76,.5)}.tag.nt{color:var(--dim)}
 .morei{display:flex;flex-direction:column;gap:2px}
+.rtconf{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.rtconf .btn{text-align:center}
 .morei b{font-weight:600}
 .morei .dim{font-size:13px}
 .evt{display:flex;flex-direction:column;gap:14px}
@@ -1593,6 +1595,10 @@ const mediaItems = H => (H.items || []).reduce((a, i) => a + (MEDIA_ITEMS[i] || 
 const mediaFx = H => (H.mfx || []).filter(e => e.to >= H.turn).reduce((a, e) => a + e.v, 0);   // вброс и реклама от других игроков
 const mediaMul = H => Math.max(0.5, Math.min(MEDIA_MAX, 1 + mediaCar(H) + mediaIv(H) + mediaItems(H) + mediaFx(H)));
 const mediaTxt = H => '×' + mediaMul(H).toFixed(2).replace('.', ',');
+const RT_CAP = 2700, RT_CAP_K = 0.12;   // после 2700 рейтинг растёт лишь на 12% от обычной награды
+const rtAdd = (H, d) => { const r0 = H.rating || 0; d = Math.round(d || 0);
+  if (d > 0) { const full = Math.max(0, Math.min(d, RT_CAP - r0)); d = full + (d > full ? Math.max(1, Math.round((d - full) * RT_CAP_K)) : 0); }
+  H.rating = Math.max(0, r0 + d); return H.rating - r0; };   // любое изменение рейтинга героя; возвращает фактическое
 const earn = (H, n) => { n = Math.round((n || 0) * mediaMul(H)); H.coins = (H.coins || 0) + n; return n; };   // любая заработанная крипта проходит через медийность
 const addCoins = (H, n, why) => { if (!n) return; n = earn(H, n); if (why) logTo(H, `${why}: +${n} крипты.`); };
 const TOUR_COINS = [150, 350, 1100];
@@ -1761,7 +1767,7 @@ function useCard(i, ivDone) {
     fi.forEach(h => logTo(G.players[h], `${S.nick} позвал тебя на «${c.t}» в ${c.city || FEST_CITIES[S.region][0]}.`)); festStart(c.city || FEST_CITIES[S.region][0], fi); save(); return; }
   let R; const e0 = S.effects.length;
   if (isIv(c)) {   // интервью и подкаст: вместо силы — медийность на эту и следующую неделю (подкаст при силе 65+ ещё +20 рейтинга)
-    S.mediaTo = S.turn + 1; const rt = isPod(c) && S.power > 65; if (rt) S.rating += 20;
+    S.mediaTo = S.turn + 1; const rt = isPod(c) && S.power > 65; if (rt) rtAdd(S, 20);
     R = { kind: 'Медийность', cls: 'plus', txt: `Медийность выросла на эту и следующую неделю${rt ? ', +20 рейтинга' : ''}`, phrase: CARD_PHRASE.plus };
   } else if (c.k === 'm') {   // штраф и небольшой бонус
     const [b, bd] = mbOf(c); addEff(c.v, c.d); addEff(b, bd);
@@ -1773,7 +1779,7 @@ function useCard(i, ivDone) {
       phrase: v > 0 ? (d === 'next' ? CARD_PHRASE.next : CARD_PHRASE.plus) : CARD_PHRASE.minus };
     if (v < 0) { addEff(...R_LOSS); R.kind = 'Штраф и бонус'; R.txt += ', но ' + effTxt(...R_LOSS); R.phrase = CARD_PHRASE.rLoss; }
   } else if (c.k === 'cond') {
-    const ok = S.power > 65; if (ok) S.rating += 20; else addEff(...COND_B);
+    const ok = S.power > 65; if (ok) rtAdd(S, 20); else addEff(...COND_B);
     R = ok ? { kind: 'Бонус', cls: 'plus', txt: '+20 рейтинга', phrase: CARD_PHRASE.plus } : { kind: 'Бонус', cls: 'plus', txt: `Без рейтинга: прокачка ещё не завершена. Зато ${effTxt(...COND_B)}`, phrase: CARD_PHRASE.turn };
   } else if (c.k === 'fans') {
     addEff(...FANS_B);
@@ -2218,8 +2224,8 @@ function specialFight(kind) {   // зверь от Бюро (сила 1–25, +2
   }
   startFight(title, opp, won => {
     const cw = kind === 'beast' ? BEAST.coins : 0;
-    if (won) { S.rating += win; earn(S, cw); }
-    const pr = cw ? `+${cw} крипты` : `+${win} рейтинга`;
+    const gw = won && !cw ? rtAdd(S, win) : 0; if (won) earn(S, cw);
+    const pr = cw ? `+${cw} крипты` : `+${gw} рейтинга`;
     histAdd(title + ' · ' + (won ? 'победа · ' + pr : 'поражение'));
     logMsg(title + ' против ' + opp.name + ': ' + (won ? `победа (${pr}).` : 'поражение.'));
     S.view = 'main';
@@ -2232,7 +2238,7 @@ function sparStart(h) {
     const p = Math.max(LADDER_MIN, Math.min(LADDER_MAX, Math.round((S.rating + rnd(-200, 200)) / 30)));
     const g = genSpectre(S.region, takenSet([S.nick]), p), opp = withMeta(fighter(g.name, p, npcRating(p), false, g.abil, g.face), g.country);
     startFight('Спарринг · лестничный бой', opp, won => {
-      if (won) S.rating += SPAR_WIN;
+      if (won) rtAdd(S, SPAR_WIN);
       histAdd('Спарринг · ' + (won ? 'победа · +' + SPAR_WIN : 'поражение'));
       logMsg('Спарринг против ' + opp.name + ': ' + (won ? `победа (+${SPAR_WIN} рейтинга).` : 'поражение, рейтинг не потерян.'));
       S.view = 'main';
@@ -2245,7 +2251,7 @@ function sparStart(h) {
     if (won) sp.wa++; else sp.wb++;
     if (sp.wa < 2 && sp.wb < 2) { game(); return; }
     const A = G.players[sp.a], B = G.players[sp.b], W = sp.wa > sp.wb ? A : B, Lz = W === A ? B : A, sc = `${Math.max(sp.wa, sp.wb)}:${Math.min(sp.wa, sp.wb)}`;
-    W.rating += SPAR_WIN;
+    rtAdd(W, SPAR_WIN);
     [A, B].forEach(H => { histTo(H, H.region, `Спарринг · ${H === A ? B.nick : A.nick} · ${H === W ? 'победа ' + sc + ' · +' + SPAR_WIN : 'поражение ' + sc}`);
       logTo(H, `Спарринг ${A.nick} — ${B.nick}: ${H === W ? `победа ${sc} (+${SPAR_WIN} рейтинга).` : `поражение ${sc}, рейтинг не потерян.`}`); });
     S.view = 'main'; save();
@@ -2342,7 +2348,7 @@ function beltApply(T) {
   if (win === 'b') G.belts[k] = Object.assign({}, W, { since: G.week, def: 0 }); else G.belts[k].def = (G.belts[k].def || 0) + 1;
   if (win === 'b') { ensureFame(); const H = W.h != null ? G.players[W.h] : null;
     G.fame.tours.unshift(fameEntry(H ? H.nick : W.name, H ? H.face : W.face, H ? H.country : W.country, null, { r: H ? H.region : 0, season: fameSeason(), hum: !!H, t: B.n })); G.fame.tours = G.fame.tours.slice(0, 30); }
-  if (W.h != null) { const H = G.players[W.h]; earn(H, B.coins); H.rating += BELT_RT[k];
+  if (W.h != null) { const H = G.players[W.h]; earn(H, B.coins); rtAdd(H, BELT_RT[k]);
     if (win === 'b') { H.beltsWon = H.beltsWon || [0, 0, 0]; H.beltsWon[k]++; }
     logTo(H, `${B.n}: ${win === 'a' ? 'титул защищён' : 'пояс твой — ты новый чемпион'}! +${B.coins} крипты, +${BELT_RT[k]} рейтинга.`); histTo(H, H.region, B.n + ' · ' + (win === 'a' ? 'защита титула' : 'чемпион')); }
   if (L.h != null) { const H = G.players[L.h]; logTo(H, `${B.n}: титульный бой проигран${win === 'b' ? ', пояс уходит к ' + beltName(W) : ''}.`); histTo(H, H.region, B.n + ' · титульный бой проигран'); }
@@ -2419,11 +2425,11 @@ function bureauFight(kind) {
   startFight(title, opp, won => {
     const big = (S.ladderGames || 0) < 10;   // первые 10 лестничных матчей — по 150 (калибровка); дальше — как в Эло: против слабых почти ничего, против сильных — много
     const E = 1 / (1 + Math.pow(10, (opp.rating - S.rating) / 400)), K = kind === 'ladder' ? LADDER_K : ELITE_K;
-    const d = kind === 'ladder' && big ? (won ? 150 : -150) : Math.round(K * ((won ? 1 : 0) - E)) || (won ? 1 : -1);
+    let d = kind === 'ladder' && big ? (won ? 150 : -150) : Math.round(K * ((won ? 1 : 0) - E)) || (won ? 1 : -1);
     if (kind === 'ladder') S.ladderGames = (S.ladderGames || 0) + 1;
-    S.rating = Math.max(0, S.rating + d);
+    d = rtAdd(S, d);
     if (won) earn(S, kind === 'ladder' ? LADDER_COINS : ELITE_COINS);
-    if (ladderHum != null) { const P = G.players[ladderHum], dP = Math.round(LADDER_K * ((won ? 0 : 1) - (1 - E))) || (won ? -1 : 1); P.rating = Math.max(0, P.rating + dP); if (!won) earn(P, LADDER_COINS); logTo(P, `Лестничный матч с ${S.nick}: ${won ? 'поражение' : 'победа'} (${dP > 0 ? '+' : ''}${dP} рейтинга${won ? '' : `, +${LADDER_COINS} крипты`}).`); }
+    if (ladderHum != null) { const P = G.players[ladderHum]; let dP = Math.round(LADDER_K * ((won ? 0 : 1) - (1 - E))) || (won ? -1 : 1); dP = rtAdd(P, dP); if (!won) earn(P, LADDER_COINS); logTo(P, `Лестничный матч с ${S.nick}: ${won ? 'поражение' : 'победа'} (${dP > 0 ? '+' : ''}${dP} рейтинга${won ? '' : `, +${LADDER_COINS} крипты`}).`); }
     histAdd(title + ' · ' + (won ? 'победа' : 'поражение') + ' · ' + (d > 0 ? '+' : '') + d);
     logMsg(title + ' против ' + name + ': ' + (won ? 'победа' : 'поражение') + ' (' + (d > 0 ? '+' : '') + d + ' рейтинга' + (won ? `, +${kind === 'ladder' ? LADDER_COINS : ELITE_COINS} крипты` : '') + ').');
     S.view = 'bureau';
@@ -2439,12 +2445,12 @@ function duelStart(h, rated) {
   logTo(P, `${S.nick} вызвал тебя на ${rated ? 'дуэль на рейтинг' : 'товарищескую дуэль'}.`);
   startFight(title, opp, won => {
     if (rated) {
-      const E = 1 / (1 + Math.pow(10, (P.rating - S.rating) / 400)), d = Math.round(LADDER_K * ((won ? 1 : 0) - E)) || (won ? 1 : -1);
-      S.rating = Math.max(0, S.rating + d); P.rating = Math.max(0, P.rating - d);
+      const E = 1 / (1 + Math.pow(10, (P.rating - S.rating) / 400)), d0 = Math.round(LADDER_K * ((won ? 1 : 0) - E)) || (won ? 1 : -1);
+      const dS = rtAdd(S, d0), dPv = rtAdd(P, -d0), d = dS;
       const c = won ? earn(S, LADDER_COINS) : earn(P, LADDER_COINS);
       logMsg(`${title} против ${P.nick}: ${won ? 'победа' : 'поражение'} (${d > 0 ? '+' : ''}${d} рейтинга${won ? `, +${c} крипты` : ''}).`);
-      logTo(P, `${title} с ${S.nick}: ${won ? 'поражение' : 'победа'} (${-d > 0 ? '+' : ''}${-d} рейтинга${won ? '' : `, +${c} крипты`}).`);
-      histAdd(`${title} · ${P.nick} · ${won ? 'победа' : 'поражение'} · ${d > 0 ? '+' : ''}${d}`); histTo(P, P.region, `${title} · ${S.nick} · ${won ? 'поражение' : 'победа'} · ${-d > 0 ? '+' : ''}${-d}`);
+      logTo(P, `${title} с ${S.nick}: ${won ? 'поражение' : 'победа'} (${dPv > 0 ? '+' : ''}${dPv} рейтинга${won ? '' : `, +${c} крипты`}).`);
+      histAdd(`${title} · ${P.nick} · ${won ? 'победа' : 'поражение'} · ${d > 0 ? '+' : ''}${d}`); histTo(P, P.region, `${title} · ${S.nick} · ${won ? 'поражение' : 'победа'} · ${dPv > 0 ? '+' : ''}${dPv}`);
     } else { logMsg(`${title} против ${P.nick}: ${won ? 'победа' : 'поражение'}. Без последствий.`); logTo(P, `${title} с ${S.nick}: ${won ? 'поражение' : 'победа'}.`); }
     S.view = 'bureau';
   });
@@ -4049,7 +4055,7 @@ const weekWord = n => n === 1 ? 'неделю' : n < 5 ? 'недели' : 'не�
 function misResolve(H) {   // награда по возвращении: каждый в отряде получает одно и то же
   const M = H.mis, R = MIS_RANK[M.rk], out = [];
   if (M.boss) M.ok = !!(G.boss && G.boss[M.id] && G.boss[M.id].res);
-  H.rating += MIS_RT; out.push(`+${MIS_RT} рейтинга`);
+  out.push(`+${rtAdd(H, MIS_RT)} рейтинга`);
   if (M.ok) {
     out.push(`+${earn(H, R.coins)} крипты`);
     const ks = shuffle(CONS.map(c => c.k)).slice(0, R.cons);
@@ -4192,7 +4198,7 @@ function finishTour() {
         if (R.tier + 1 > H.tiers[r] && R.tier + 1 <= 2) { H.tiers[r] = R.tier + 1; msg += ' Открыт следующий турнир.'; }
         if (H.power < T.cap) H.power = Math.min(T.cap, H.power + T.gain);   // каждый уровень растит силу только до своего потолка: 40 / 52 / 65
       }
-      const tr = R.kind === 'esl' ? (H.eslWins = (H.eslWins || 0) + 1, H.rating += 200, 'esl')
+      const tr = R.kind === 'esl' ? (H.eslWins = (H.eslWins || 0) + 1, rtAdd(H, 200), 'esl')
         : R.kind === 'contract' || R.kind === 'fest' ? 'contract'
         : R.kind === 'dh' ? (H.dhWon ? 'dhagain' : (H.dhWon = true, H.power = Math.min(POWER_MAX, H.power + DH_GAIN), 'dh'))
         : awardTrophy(H, r, T.name);
@@ -4369,6 +4375,9 @@ function viewMore() {   // «Ещё»: библиотека, магазин, и�
       ${['inv', 'fame', 'coll', 'weeks'].map(k => `<button class="imgbtn" data-a="${k}" aria-label="${{ inv: 'Инвентарь', fame: 'Зал славы', coll: 'Коллекция', weeks: 'История недель' }[k]}"><img src="img/nav/${k}.webp" alt=""></button>`).join('')}
     </div>
     <div class="card"><h2>Своя команда</h2><div class="dim">${S.myTeam ? `Ты выступаешь за <b>${esc(S.myTeam.n)}</b>.` : 'Создай команду: название и логотип видны вместо FREE AGENT.'}</div>${ibtn('myteam', 'myteam', '', 'Своя команда')}</div>
+    <div class="card"><h2>Сбросить рейтинг</h2><div class="dim">Весь рейтинг обменивается на крипту один к одному, рейтинг обнуляется.${S.rating >= RT_CAP ? '' : ` После ${RT_CAP.toLocaleString('ru-RU')} рейтинг растёт совсем медленно.`}</div>
+      ${S.rtConf ? `<div class="rtconf"><button class="btn gold" data-a="rtreset" data-v="1" ${S.rating > 0 ? '' : 'disabled'}>Обменять ${S.rating.toLocaleString('ru-RU')} → ${S.rating.toLocaleString('ru-RU')} крипты</button><button class="btn" data-a="rtreset" data-v="0">Отмена</button></div>`
+        : `<button class="btn" data-a="rtreset" ${S.rating > 0 ? '' : 'disabled'}>Сбросить рейтинг</button>`}</div>
     <div class="card"><h2>Настройки</h2>
       ${ibtn('orient', 'orient', '', 'Повернуть экран')}<div class="dim" style="text-align:center;margin-top:4px">${ORIENT === 'land' ? 'Сейчас: альбомный формат' : 'Сейчас: книжный формат'}</div>
       ${ibtn('menuset', 'menu', '', 'Главное меню')}
@@ -5485,6 +5494,7 @@ function act(a, v) {
     case 'ltable': S.lret = S.view; S.view = 'ltable'; S.sel = +v; break;
     case 'lhist': S.lret = S.view; S.view = 'lhist'; S.sel = +v; break;
     case 'lback': S.view = S.lret === 'league' ? 'league' : S.lret || 'bureau'; if (S.view === 'league') S.sel = S.sel; break;
+    case 'rtreset': if (v === '1' && S.rtConf && S.rating > 0) { const n = S.rating; S.coins = (S.coins || 0) + n; S.rating = 0; logMsg(`Рейтинг сброшен: ${n.toLocaleString('ru-RU')} рейтинга обменяно на ${n.toLocaleString('ru-RU')} крипты.`); histAdd(`Сброс рейтинга · +${n} крипты`); } S.rtConf = v === '' || v == null ? true : false; break;
     case 'menu': save(); G = null; S = null; SETUP = null; F = null; break;
     case 'card': if (S.hand[+v] && !S.hand[+v].used) { S.view = 'card'; S.sel = +v; } break;
     case 'league': S.view = 'league'; S.sel = +v; break;
