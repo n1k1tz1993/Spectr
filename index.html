@@ -2021,7 +2021,7 @@ function skillOf(name, abil) {   // обычная способность: у г
 }
 const tbOpp = x => x === F.a ? F.b : F.a, tbId = x => x === F.a ? 'fa' : 'fb';
 function tbInit(x) {
-  Object.assign(x, { hpMax: TB.hp(x.p), hp: TB.hp(x.p), qi: TB.qiStart, stance: 'bal', stCd: rnd(1, 2), ultUsed: false, turns: 0, st: {}, defend: false, conc: false, exhausted: false, itemTurn: false, tmp: {}, used: {} });
+  Object.assign(x, { hpMax: TB.hp(x.p), hp: TB.hp(x.p), qi: TB.qiStart, stance: 'bal', stCd: rnd(1, 2), ultUsed: false, turns: 0, st: {}, defend: false, defUses: 0, defBlock: 0, conc: false, exhausted: false, itemTurn: false, tmp: {}, used: {} });
   if (!x.skill) x.skill = skillOf(x.name, x.abil);
   if (x.bossMax) { x.hpMax = x.bossMax; x.hp = x.bossHp; }   // босс: большой запас ХП, урон сохраняется между бойцами
   return proIcons(x);
@@ -2029,10 +2029,13 @@ function tbInit(x) {
 const tbFx = (x, t, c, d = 0) => { if (!F.sim) (F.fx = F.fx || []).push({ id: tbId(x), t, c, d }); };   // d — задержка всплывающей цифры (серия ударов)
 const tbLog = (t, c = '') => { if (!F.sim) fev(t, c); };
 function dealtMul(x) { let m = TB.stance[x.stance].d; if (x.st.weak) m *= TB.e.weak; if (x.st.rageItem) m *= 1 + TB.it.rage; if (x.tmp.ins) m *= 1 + TB.it.ins; return m; }
+// Каждое использование защиты в бою вдвое слабее предыдущего.
+const tbNextDefBlock = x => TB.defBlock * Math.pow(0.5, x.defUses || 0);
+const tbDefPercent = block => Number((block * 100).toFixed(2));
 function takenMul(y, pierce) {
   let m = pierce ? Math.max(1, TB.stance[y.stance].t) : TB.stance[y.stance].t;
   if (y.st.mark) m *= TB.e.mark; if (y.st.tag) m *= 1 + TB.it.tag; if (y.conc) m *= TB.concTaken; if (y.exhausted) m *= TB.exhaustTaken; if (y.st.rageItem) m *= 1 + TB.it.rageIn;
-  if (y.defend && !pierce) m *= 1 - TB.defBlock;
+  if (y.defend && !pierce) m *= 1 - (y.defBlock ?? TB.defBlock);
   return m;
 }
 function tbDmg(x, y, raw) {   // урон: щит, вампиризм
@@ -2083,8 +2086,9 @@ function tbAction(x, act) {
     const what = (x.abil && x.abil.desc || '').replace(/[.!\s]+$/, '');
     tbLog(`💥 ${x.name}: «${x.abil.name}»${what ? ' — ' + what.charAt(0).toLowerCase() + what.slice(1) : ''}! ${r.total} урона!`, 'crit'); tbFx(y, '💥 −' + r.total, 'dmg'); tbReflect(x, y, r.total);
   } else if (act === 'def') {
+    x.defBlock = tbNextDefBlock(x); x.defUses = (x.defUses || 0) + 1;
     x.qi = Math.min(TB.qiMax, x.qi + TB.qiDefGain); x.defend = true;   // защита: бесплатно, +Цы, блок урона и контрудар
-    tbLog(`${x.name} уходит в защиту (+${TB.qiDefGain} Цы): следующий ход соперника ослаблен на ${Math.round(TB.defBlock * 100)}%, на атаку — контрудар.`, 'nt'); tbFx(x, 'Защита', 'info');
+    tbLog(`${x.name} уходит в защиту (+${TB.qiDefGain} Цы): следующий ход соперника ослаблен на ${tbDefPercent(x.defBlock)}%, на атаку — контрудар.`, 'nt'); tbFx(x, 'Защита', 'info');
   } else if (act === 'conc') {
     x.conc = true; x.qi = Math.min(TB.qiMax, x.qi + TB.qiConc); tbLog(`${x.name} концентрирует Цы (+${TB.qiConc}).`, 'qi'); tbFx(x, '+' + TB.qiConc + ' Цы', 'info');
   }
@@ -5128,7 +5132,7 @@ function tbMenu() {   // всплывающее меню хода: стойки,
     ['qi', '<img src="img/btn/ic_qi.webp" alt="">', 'Удар Цы', 'Один мощный удар Цы: не промахивается, может стать критом.', `≈ ${tbRange(x, y, 1, TB.hit(x.p) * TB.qiHits, { sure: true })}`, `−${TB.qiStrike}`, canQi(x)],
     ['abil', abilIcon(x.skill.icon), x.skill.name, `${ef[1]}: ${ef[2].charAt(0).toLowerCase() + ef[2].slice(1)}.${x.st.seal ? ' Сейчас под печатью.' : ''}`, `≈ ${tbRange(x, y, 1, TB.hit(x.p) * TB.abilHits, { pierce: x.skill.eff === 'pierce', k: x.skill.eff === 'pierce' ? TB.e.pierce : x.skill.eff === 'seal' ? TB.e.sealK : 1, sure: true })}`, `−${TB.qiAbil}`, canAbil(x)],
     ['ult', abilIcon(x.abil.icon), x.abil.name, `Разрушительная: самый сильный удар, один раз за бой.${x.ultUsed ? ' Уже использована.' : x.qi < TB.qiUlt ? ` Нужно ${TB.qiUlt} Цы.` : ''}`, `≈ ${tbRange(x, y, 1, TB.hit(x.p) * TB.ultHits, { sure: true })}`, `−${TB.qiUlt}`, canUlt(x)],
-    ['def', '<img src="img/btn/ic_def.webp" alt="">', 'Защита', `Блокирует ${Math.round(TB.defBlock * 100)}% урона следующего хода соперника, на атаку отвечает контрударом.`, '', `+${TB.qiDefGain}`, true],
+    ['def', '<img src="img/btn/ic_def.webp" alt="">', 'Защита', `Блокирует ${tbDefPercent(tbNextDefBlock(x))}% урона следующего хода соперника, на атаку отвечает контрударом. Каждое следующее использование в этом бою вдвое слабее.`, '', `+${TB.qiDefGain}`, true],
     ['conc', '<img src="img/btn/ic_conc.webp" alt="">', 'Концентрация Цы', 'Восстанавливает Цы, но в этот ход получаешь +15% урона.', '', `+${TB.qiConc}`, true],
   ];
   return `<div class="pr-menu ${MENU.open ? '' : 'min'}">
